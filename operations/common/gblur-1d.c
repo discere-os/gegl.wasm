@@ -23,6 +23,7 @@
  *       becomes very inaccurate.
  */
 
+#include "gegl-debug.h"
 #include "config.h"
 #include <glib/gi18n-lib.h>
 
@@ -137,7 +138,7 @@ static void
 get_boundaries (GeglAbyssPolicy   policy,
                 gfloat           *buf,
                 gint              len,
-                gint              nc,
+                gint              nchannels,
                 const gfloat    **out_iminus,
                 const gfloat    **out_uplus)
 {
@@ -148,7 +149,7 @@ get_boundaries (GeglAbyssPolicy   policy,
     {
     case GEGL_ABYSS_CLAMP:
     default:
-      iminus = &buf[nc * 3]; uplus = &buf[nc * (len + 2)];
+      iminus = &buf[nchannels * 3]; uplus = &buf[nchannels * (len + 2)];
       break;
 
     case GEGL_ABYSS_NONE:
@@ -160,7 +161,7 @@ get_boundaries (GeglAbyssPolicy   policy,
       break;
 
     case GEGL_ABYSS_BLACK:
-      iminus = uplus = &black[nc == 2 ? 2 : 0];
+      iminus = uplus = &black[nchannels == 2 ? 2 : 0];
       break;
     }
 
@@ -328,29 +329,29 @@ static inline void
 fix_right_boundary_generic (gdouble        *buf,
                             gdouble       (*m)[3],
                             const gfloat   *uplus,
-                            const gint      nc)
+                            const gint      nchannels)
 {
-  gdouble u[nc*3];
+  gdouble u[nchannels*3];
   gint    i, k, c;
 
   for (k = 0; k < 3; k++)
-    for (c = 0; c < nc; c++)
-   u[k * nc + c] = buf[(-k-1)*nc+c] - uplus[c];
+    for (c = 0; c < nchannels; c++)
+   u[k * nchannels + c] = buf[(-k-1)*nchannels+c] - uplus[c];
 
   for (i = 0; i < 3; i++)
     {
-      gdouble tmp[nc];
-      for (c = 0; c < nc ; c++)
-        tmp[c] = m[i][0] * u[0 * nc + c];
+      gdouble tmp[nchannels];
+      for (c = 0; c < nchannels ; c++)
+        tmp[c] = m[i][0] * u[0 * nchannels + c];
 
       for (k = 1; k < 3; k++)
         {
-          for (c = 0; c < nc ; c++)
-            tmp[c] += m[i][k] * u[k * nc + c];
+          for (c = 0; c < nchannels ; c++)
+            tmp[c] += m[i][k] * u[k * nchannels + c];
         }
 
-      for (c = 0; c < nc ; c++)
-        buf[nc * i + c] = tmp[c] + uplus[c];
+      for (c = 0; c < nchannels ; c++)
+        buf[nchannels * i + c] = tmp[c] + uplus[c];
     }
 }
 
@@ -613,9 +614,9 @@ iir_young_hor_blur (IirYoungBlur1dFunc   real_blur_1D,
                     gint                 level)
 {
   GeglRectangle  cur_row = *rect;
-  const gint     nc = babl_format_get_n_components (format);
-  gfloat        *row = g_new (gfloat, (3 + rect->width + 3) * nc);
-  gdouble       *tmp = g_new (gdouble, (3 + rect->width + 3) * nc);
+  const gint     nchannels = babl_format_get_n_components (format);
+  gfloat        *row = g_new (gfloat, (3 + rect->width + 3) * nchannels);
+  gdouble       *tmp = g_new (gdouble, (3 + rect->width + 3) * nchannels);
   gint           v;
 
   cur_row.height = 1;
@@ -627,13 +628,13 @@ iir_young_hor_blur (IirYoungBlur1dFunc   real_blur_1D,
 
       cur_row.y = rect->y + v;
 
-      gegl_buffer_get (src, &cur_row, 1.0/(1<<level), format, &row[3 * nc],
+      gegl_buffer_get (src, &cur_row, 1.0/(1<<level), format, &row[3 * nchannels],
                        GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
 
-      get_boundaries (policy, row, rect->width, nc, &iminus, &uplus);
-      real_blur_1D (row, tmp, b, m, iminus, uplus, rect->width, nc, policy);
+      get_boundaries (policy, row, rect->width, nchannels, &iminus, &uplus);
+      real_blur_1D (row, tmp, b, m, iminus, uplus, rect->width, nchannels, policy);
 
-      gegl_buffer_set (dst, &cur_row, level, format, &row[3 * nc],
+      gegl_buffer_set (dst, &cur_row, level, format, &row[3 * nchannels],
                        GEGL_AUTO_ROWSTRIDE);
     }
 
@@ -653,9 +654,9 @@ iir_young_ver_blur (IirYoungBlur1dFunc   real_blur_1D,
                     gint                 level)
 {
   GeglRectangle  cur_col = *rect;
-  const gint     nc = babl_format_get_n_components (format);
-  gfloat        *col = g_new (gfloat, (3 + rect->height + 3) * nc);
-  gdouble       *tmp = g_new (gdouble, (3 + rect->height + 3) * nc);
+  const gint     nchannels = babl_format_get_n_components (format);
+  gfloat        *col = g_new (gfloat, (3 + rect->height + 3) * nchannels);
+  gdouble       *tmp = g_new (gdouble, (3 + rect->height + 3) * nchannels);
   gint           i;
 
   cur_col.width = 1;
@@ -667,13 +668,13 @@ iir_young_ver_blur (IirYoungBlur1dFunc   real_blur_1D,
 
       cur_col.x = rect->x + i;
 
-      gegl_buffer_get (src, &cur_col, 1.0/(1<<level), format, &col[3 * nc],
+      gegl_buffer_get (src, &cur_col, 1.0/(1<<level), format, &col[3 * nchannels],
                        GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
 
-      get_boundaries (policy, col, rect->height, nc, &iminus, &uplus);
-      real_blur_1D (col, tmp, b, m, iminus, uplus, rect->height, nc, policy);
+      get_boundaries (policy, col, rect->height, nchannels, &iminus, &uplus);
+      real_blur_1D (col, tmp, b, m, iminus, uplus, rect->height, nchannels, policy);
 
-      gegl_buffer_set (dst, &cur_col, level, format, &col[3 * nc],
+      gegl_buffer_set (dst, &cur_col, level, format, &col[3 * nchannels],
                        GEGL_AUTO_ROWSTRIDE);
     }
 
@@ -694,20 +695,20 @@ fir_blur_1D (const gfloat *input,
              const gfloat *cmatrix,
              const gint    clen,
              const gint    len,
-             const gint    nc)
+             const gint    nchannels)
 {
   gint i;
   for (i = 0; i < len; i++)
     {
       gint c;
-      for (c = 0; c < nc; c++)
+      for (c = 0; c < nchannels; c++)
         {
-          gint   index = i * nc + c;
+          gint   index = i * nchannels + c;
           gfloat acc   = 0.0f;
           gint   m;
 
           for (m = 0; m < clen; m++)
-            acc += input [index + m * nc] * cmatrix [m];
+            acc += input [index + m * nchannels] * cmatrix [m];
 
           output [index] = acc;
         }
@@ -726,7 +727,7 @@ fir_hor_blur (GeglBuffer          *src,
 {
   GeglRectangle  cur_row = *rect;
   GeglRectangle  in_row;
-  const gint     nc = babl_format_get_n_components (format);
+  const gint     nchannels = babl_format_get_n_components (format);
   gfloat        *row;
   gfloat        *out;
   gint           v;
@@ -737,8 +738,8 @@ fir_hor_blur (GeglBuffer          *src,
   in_row.width  += clen - 1;
   in_row.x      -= clen / 2;
 
-  row = gegl_malloc (sizeof (gfloat) * in_row.width  * nc);
-  out = gegl_malloc (sizeof (gfloat) * cur_row.width * nc);
+  row = gegl_malloc (sizeof (gfloat) * in_row.width  * nchannels);
+  out = gegl_malloc (sizeof (gfloat) * cur_row.width * nchannels);
 
   for (v = 0; v < rect->height; v++)
     {
@@ -746,7 +747,7 @@ fir_hor_blur (GeglBuffer          *src,
 
       gegl_buffer_get (src, &in_row, 1.0/(1<<level), format, row, GEGL_AUTO_ROWSTRIDE, policy);
 
-      fir_blur_1D (row, out, cmatrix, clen, rect->width, nc);
+      fir_blur_1D (row, out, cmatrix, clen, rect->width, nchannels);
 
       gegl_buffer_set (dst, &cur_row, level, format, out, GEGL_AUTO_ROWSTRIDE);
     }
@@ -767,7 +768,7 @@ fir_ver_blur (GeglBuffer          *src,
 {
   GeglRectangle  cur_col = *rect;
   GeglRectangle  in_col;
-  const gint     nc = babl_format_get_n_components (format);
+  const gint     nchannels = babl_format_get_n_components (format);
   gfloat        *col;
   gfloat        *out;
   gint           v;
@@ -778,8 +779,8 @@ fir_ver_blur (GeglBuffer          *src,
   in_col.height += clen - 1;
   in_col.y      -= clen / 2;
 
-  col = gegl_malloc (sizeof (gfloat) * in_col.height  * nc);
-  out = gegl_malloc (sizeof (gfloat) * cur_col.height * nc);
+  col = gegl_malloc (sizeof (gfloat) * in_col.height  * nchannels);
+  out = gegl_malloc (sizeof (gfloat) * cur_col.height * nchannels);
 
   for (v = 0; v < rect->width; v++)
     {
@@ -787,7 +788,7 @@ fir_ver_blur (GeglBuffer          *src,
 
       gegl_buffer_get (src, &in_col, 1.0/(1<<level), format, col, GEGL_AUTO_ROWSTRIDE, policy);
 
-      fir_blur_1D (col, out, cmatrix, clen, rect->height, nc);
+      fir_blur_1D (col, out, cmatrix, clen, rect->height, nchannels);
 
       gegl_buffer_set (dst, &cur_col, level, format, out, GEGL_AUTO_ROWSTRIDE);
     }
@@ -810,29 +811,38 @@ cl_gaussian_blur (cl_mem                 in_tex,
                   cl_mem                 out_tex,
                   const GeglRectangle   *roi,
                   cl_mem                 cl_cmatrix,
+                  gint                   nchannels,
                   gint                   clen,
                   GeglOrientation        orientation)
 {
-  cl_int cl_err = 0;
-  size_t global_ws[2];
   gint   kernel_num;
+  cl_int cl_err         = 0;
+  size_t global_ws[2]   = {roi -> width, roi -> height};
+  
+  if (orientation == GEGL_ORIENTATION_VERTICAL) 
+    {
+      if (nchannels == 4)
+        kernel_num = 2;
+      else
+        kernel_num = 0;
+    } 
+  else 
+    { 
+      if (nchannels == 4)
+        kernel_num = 3;
+      else
+        kernel_num = 1;
+    }
 
   if (!cl_data)
     {
-      const char *kernel_name[] = {"fir_ver_blur", "fir_hor_blur", NULL};
+      const char *kernel_name[] = {"fir_ver_blur", "fir_hor_blur",
+                                   "fir_ver_blur4", "fir_hor_blur4", NULL};
       cl_data = gegl_cl_compile_and_build (gblur_1d_cl_source, kernel_name);
     }
 
   if (!cl_data)
     return TRUE;
-
-  if (orientation == GEGL_ORIENTATION_VERTICAL)
-    kernel_num = 0;
-  else
-    kernel_num = 1;
-
-  global_ws[0] = roi->width;
-  global_ws[1] = roi->height;
 
   cl_err = gegl_cl_set_kernel_args (cl_data->kernel[kernel_num],
                                     sizeof(cl_mem), (void*)&in_tex,
@@ -842,13 +852,15 @@ cl_gaussian_blur (cl_mem                 in_tex,
                                     NULL);
   CL_CHECK;
 
+  if (nchannels != 4)
+    {
+      cl_err = gegl_clSetKernelArg (cl_data->kernel[kernel_num], 4, sizeof(cl_int), (void*)&nchannels);
+      CL_CHECK;
+    }
   cl_err = gegl_clEnqueueNDRangeKernel (gegl_cl_get_command_queue (),
                                         cl_data->kernel[kernel_num], 2,
                                         NULL, global_ws, NULL,
                                         0, NULL, NULL);
-  CL_CHECK;
-
-  cl_err = gegl_clFinish (gegl_cl_get_command_queue ());
   CL_CHECK;
 
   return FALSE;
@@ -862,6 +874,7 @@ fir_cl_process (GeglBuffer            *input,
                 GeglBuffer            *output,
                 const GeglRectangle   *result,
                 const Babl            *format,
+                gint                   nchannels,
                 gfloat                *cmatrix,
                 gint                   clen,
                 GeglOrientation        orientation,
@@ -910,6 +923,7 @@ fir_cl_process (GeglBuffer            *input,
                              i->tex[0],
                              &i->roi[0],
                              cl_cmatrix,
+                             nchannels,
                              clen,
                              orientation);
 
@@ -1257,13 +1271,14 @@ gegl_gblur_1d_process (GeglOperation       *operation,
                        const GeglRectangle *result,
                        gint                 level)
 {
-  GeglProperties *o       = GEGL_PROPERTIES (operation);
-  const Babl     *format  = gegl_operation_get_format (operation, "output");
-  gfloat          std_dev = o->std_dev;
-
-  GeglGblur1dFilter filter;
-  GeglAbyssPolicy   abyss_policy = to_gegl_policy (o->abyss_policy);
-
+  GeglProperties    *o            = GEGL_PROPERTIES (operation);
+  const Babl        *in_format    = gegl_operation_get_format (operation, "input");
+  const Babl        *out_format   = gegl_operation_get_format (operation, "output");
+  const Babl        *space        = gegl_operation_get_source_space (operation, "input");
+  gfloat             std_dev      = o->std_dev;
+  GeglAbyssPolicy    abyss_policy = to_gegl_policy (o->abyss_policy);
+  GeglGblur1dFilter  filter;
+  
   GeglRectangle rect2;
   if (level)
   {
@@ -1295,31 +1310,100 @@ gegl_gblur_1d_process (GeglOperation       *operation,
       iir_young_find_constants (std_dev, b, m);
 
       if (o->orientation == GEGL_ORIENTATION_HORIZONTAL)
-        iir_young_hor_blur (real_blur_1D, input, result, output, b, m, abyss_policy, format, level);
+        iir_young_hor_blur (real_blur_1D, input, result, output, b, m, abyss_policy, out_format, level);
       else
-        iir_young_ver_blur (real_blur_1D, input, result, output, b, m, abyss_policy, format, level);
+        iir_young_ver_blur (real_blur_1D, input, result, output, b, m, abyss_policy, out_format, level);
     }
   else
     {
-      gfloat *cmatrix;
-      gint    clen;
+      gfloat     *cmatrix;
+      gint        clen      = fir_gen_convolve_matrix (std_dev, &cmatrix);
 
-      clen = fir_gen_convolve_matrix (std_dev, &cmatrix);
-
-      /* FIXME: implement others format cases */
-      if (gegl_operation_use_opencl (operation) &&
-          format == babl_format ("RaGaBaA float"))
-        if (fir_cl_process(input, output, result, format,
-                           cmatrix, clen, o->orientation, abyss_policy))
+      /* INSTRUCTIONS: To implement other format cases 
+         The general kernel should run for any format, to add support to other formats,
+         add an if statement to the below if else if block and change the format variable
+         to {format} float.
+      */
+      if (gegl_operation_use_opencl (operation))
         {
-          gegl_free (cmatrix);
-          return TRUE;
+          const char  *format       = "";
+          gboolean     isSupported = FALSE;
+          gint         nchannels;
+      
+          if (in_format)
+            {
+              const Babl *model = babl_format_get_model (in_format);
+              if (babl_model_is (model, "RGB")            ||
+                  babl_model_is (model, "R'G'B'"))
+                {
+                  format = "RGBA float"; 
+                  // Changing to RGBA allows the use of vectorized kernel.
+                  isSupported = TRUE;
+                }
+              else if (babl_model_is (model, "RGBA")      || 
+                      babl_model_is (model, "R'G'B'A")    ||
+                      babl_model_is (model, "RaGaBaA")    ||
+                      babl_model_is (model, "R'aG'aB'aA"))
+                {
+                  format = "RaGaBaA float";
+                  isSupported = TRUE;
+                }
+              else if (babl_model_is (model, "Y")         || 
+                       babl_model_is (model, "Y'"))
+                {
+                  format = "YaA float";
+                  isSupported = TRUE;
+                }
+              else if (babl_model_is (model, "YA")        || 
+                       babl_model_is (model, "Y'A"))
+                {
+                  format = "YA float";
+                  isSupported = TRUE;
+                }
+              else if (babl_model_is (model, "YaA")       ||
+                       babl_model_is (model, "Y'aA"))
+                {
+                  format = "YaA float";
+                  isSupported = TRUE;
+                }  
+              else if (babl_model_is (model, "cmyk"))
+                {
+                  format = "cmyk float";
+                  isSupported = TRUE;
+                }
+              else if (babl_model_is (model, "CMYK"))
+                {
+                  format = "CMYK float";
+                  isSupported = TRUE;;
+                }
+              else if (babl_model_is (model, "cmykA")     ||
+                       babl_model_is (model, "camayakaA") ||
+                       babl_model_is (model, "CMYKA")     ||
+                       babl_model_is (model, "CaMaYaKaA"))
+                {
+                  format = "camayakaA float";
+                  isSupported = TRUE;
+                }
+            }
+            if (isSupported)
+              {
+                nchannels = babl_format_get_n_components (babl_format_with_space (format, space));
+                isSupported = nchannels <= 5;
+                // Modify MAX_CHANNELS in gblur-1d.cl to add support for more than 5.
+              }
+
+          if (isSupported && fir_cl_process (input, output, result, babl_format_with_space (format, space), 
+                            nchannels, cmatrix, clen, o->orientation, abyss_policy))
+            {
+              gegl_free (cmatrix);
+              return TRUE;
+            }
         }
 
       if (o->orientation == GEGL_ORIENTATION_HORIZONTAL)
-        fir_hor_blur (input, result, output, cmatrix, clen, abyss_policy, format, level);
+        fir_hor_blur (input, result, output, cmatrix, clen, abyss_policy, out_format, level);
       else
-        fir_ver_blur (input, result, output, cmatrix, clen, abyss_policy, format, level);
+        fir_ver_blur (input, result, output, cmatrix, clen, abyss_policy, out_format, level);
 
       gegl_free (cmatrix);
     }
