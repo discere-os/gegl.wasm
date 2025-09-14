@@ -85,6 +85,7 @@ gegl_common_sources = files(
   'over.c',
   'pack.c',
   'panorama-projection.c',
+  'perlovka.c',
   'pixelize.c',
   'posterize.c',
   'radial-gradient.c',
@@ -180,7 +181,7 @@ if host_cpu_family == 'x86_64'
     install: true,
     install_dir: get_option('libdir') / api_name,
   )
-  
+
   gegl_operations += gegl_common_x86_64_v3
 elif host_cpu_family == 'arm'
 
