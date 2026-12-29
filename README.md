@@ -1,10 +1,10 @@
 # GEGL WebAssembly Port
 
-WebAssembly port of GEGL (Generic Graphics Library) with WebGPU acceleration and GPL iframe isolation.
+WebAssembly port of GEGL (Generic Graphics Library) with WebGPU acceleration and LGPL iframe isolation.
 
 ## 🎨 Overview
 
-GEGL.wasm is a complete WebAssembly port of the Generic Graphics Library, providing professional-grade image processing capabilities in modern browsers. This implementation features WebGPU acceleration, SIMD optimizations, and GPL-compliant iframe isolation architecture.
+GEGL.wasm is a complete WebAssembly port of the Generic Graphics Library, providing professional-grade image processing capabilities in modern browsers. This implementation features WebGPU acceleration, SIMD optimizations, and LGPL-compliant iframe isolation architecture.
 
 ## 🚀 Key Features
 
@@ -15,7 +15,7 @@ GEGL.wasm is a complete WebAssembly port of the Generic Graphics Library, provid
 - **Real-time Processing**: Supports 4K image processing with sub-second response
 
 ### Architecture
-- **GPL Iframe Isolation**: Complete legal compliance through process separation
+- **LGPL Iframe Isolation**: Complete legal compliance through process separation
 - **Deno-First Development**: Zero build steps for development
 - **Dual Build System**: MAIN_MODULE for iframe isolation
 - **CDN Distribution**: Global deployment via gegl.discere.cloud
@@ -41,12 +41,12 @@ GEGL.wasm is a complete WebAssembly port of the Generic Graphics Library, provid
 
 ## 🏗️ Architecture
 
-### GPL Iframe Isolation
+### LGPL Iframe Isolation
 ```
 Parent Application
 ├── PostMessage API
 └── Iframe (gegl.discere.cloud)
-    ├── GEGL WASM (GPL-3+)
+    ├── GEGL WASM (LGPL-3+)
     ├── WebGPU Compute Shaders
     └── SIMD Operations
 ```
@@ -77,7 +77,8 @@ deno task build:wasm
 
 ### Usage
 ```typescript
-import Gegl from '@discere-os/gegl.wasm'
+// Deno, from a checkout of this repository
+import Gegl from './src/lib/index.ts'
 
 const gegl = new Gegl({
   webgpuAcceleration: true,
@@ -101,6 +102,9 @@ console.log(`WebGPU: ${result.webgpuUsed}`)
 
 await gegl.cleanup()
 ```
+
+> The npm package `@discere-os/gegl.wasm` named in `deno.json` is not published yet.
+> Build it locally with `deno task build:npm`.
 
 ## 🎛️ Core Operations
 
@@ -155,10 +159,10 @@ Convolution   | 180ms  | 52ms  | 3.5x
 
 ## 🛡️ License Compliance
 
-### GPL-3+ Isolation Architecture
+### LGPL-3+ Isolation Architecture
 - **Complete Separation**: GEGL runs in isolated iframe
 - **PostMessage API**: Type-safe communication protocol
-- **No Contamination**: Your application remains unaffected by GPL
+- **No Contamination**: Your application remains unaffected by LGPL terms
 - **Dedicated Deployment**: gegl.discere.cloud domain isolation
 - **Source Availability**: Complete build instructions provided
 
@@ -167,7 +171,7 @@ Convolution   | 180ms  | 52ms  | 3.5x
 /*
  * Copyright (c) 2003-2024 GEGL Contributors
  * Copyright (c) 2025 Superstruct Ltd, New Zealand
- * Licensed under GPL-3+
+ * Licensed under LGPL-3+
  */
 ```
 
@@ -315,16 +319,16 @@ const results = await Promise.all(
 
 1. Fork repository
 2. Create feature branch
-3. Ensure GPL compliance
+3. Ensure LGPL compliance
 4. Test with `deno task test`
 5. Submit pull request
 
 ## 📄 License
 
-**GEGL**: GPL-3.0+ © 2003-2024 GEGL Contributors
-**WebAssembly Port**: GPL-3.0+ © 2025 Superstruct Ltd, New Zealand
+**GEGL**: LGPL-3.0-or-later © 2003-2024 GEGL Contributors
+**WebAssembly Port**: LGPL-3.0-or-later © 2025 Superstruct Ltd, New Zealand
 
-This implementation maintains full GPL compliance through iframe isolation architecture, ensuring no license contamination of consuming applications.
+Licensed under the GNU Lesser General Public License v3.0 or later; see `COPYING` and `COPYING.LESSER`. The iframe isolation architecture keeps the runtime in a separate context from consuming applications.
 
 ## 🔗 Links
 
